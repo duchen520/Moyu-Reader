@@ -14,6 +14,7 @@
     "core:window:allow-toggle-maximize",
     "core:window:allow-start-dragging",
     "core:window:allow-close",
+    "allow-startup-setting",
     "allow-backup-create",
     "allow-backup-list",
     "allow-backup-load",

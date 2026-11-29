@@ -1,7 +1,15 @@
 #[cfg(feature = "desktop")]
 fn main() {
-    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+    println!("cargo:rerun-if-changed=windows/app.manifest");
+    let windows = tauri_build::WindowsAttributes::new();
+    let windows = if tauri_build::is_dev() {
+        windows
+    } else {
+        windows.app_manifest(include_str!("windows/app.manifest"))
+    };
+    tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows).app_manifest(
         tauri_build::AppManifest::new().commands(&[
+            "startup_setting",
             "backup_create",
             "backup_list",
             "backup_load",

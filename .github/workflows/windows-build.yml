@@ -37,19 +37,23 @@ jobs:
       - run: node scripts/test-chapter-cache.mjs
       - run: node scripts/test-chapter-layout.mjs
       - run: node scripts/test-backups.mjs
+      - run: node scripts/test-chapter-queue.mjs
+      - run: node scripts/test-startup-setting.mjs
+      - run: npm run test:large-txt
       - run: npm run tauri build
       - name: Package portable app with native engine
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $stage = "release-output/Tomato-Reader-v$version-portable"
+          $stage = "release-output/Moyu-Reader-v$version-portable"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item src-tauri/target/release/tomato-reader.exe "$stage/tomato-reader.exe"
           Copy-Item src-tauri/resources "$stage/resources" -Recurse
-          Compress-Archive -Path "$stage/*" -DestinationPath "release-output/tomato-reader-v$version-portable.zip"
+          Copy-Item LICENSE "$stage/resources/LICENSE.txt"
+          Compress-Archive -Path "$stage/*" -DestinationPath "release-output/moyu-reader-v$version-portable.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: Tomato-Reader-Windows-experimental
+          name: Moyu-Reader-Windows
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             release-output/*.zip

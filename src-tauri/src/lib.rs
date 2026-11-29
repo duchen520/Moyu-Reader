@@ -9,6 +9,10 @@ mod app_media;
 pub mod official;
 mod transport;
 mod rankings;
+#[cfg(all(feature = "desktop", windows))]
+mod windows_startup;
+#[cfg(all(feature = "desktop", windows))]
+pub use windows_startup::{claim_windows_instance, handle_installer_argument};
 
 #[cfg(feature = "desktop")]
 mod desktop {
@@ -20,6 +24,27 @@ mod desktop {
             Ok(())
         } else {
             Err("远程窗口不能访问本地账号服务".into())
+        }
+    }
+
+    #[tauri::command]
+    async fn startup_setting(window: WebviewWindow, enabled: Option<bool>) -> Result<&'static str, String> {
+        local_only(&window)?;
+        #[cfg(windows)]
+        {
+            let operation = match enabled {
+                Some(true) => "enable",
+                Some(false) => "disable",
+                None => "status",
+            };
+            tauri::async_runtime::spawn_blocking(move || crate::windows_startup::configure(operation))
+                .await
+                .map_err(|_| "启动设置任务失败")?
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = enabled;
+            Ok("unavailable")
         }
     }
 
@@ -94,11 +119,9 @@ mod desktop {
         tauri::async_runtime::spawn_blocking(move || {
             #[cfg(windows)]
             {
-                use std::os::windows::process::CommandExt;
                 let script = r#"[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = '选择包含 model.int8.onnx 的 Kokoro 语音包文件夹'; $f.ShowNewFolderButton = $false; if ($f.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $f.SelectedPath }"#;
-                let output = std::process::Command::new("powershell")
-                    .args(["-NoProfile", "-NonInteractive", "-STA", "-Command", script])
-                    .creation_flags(0x08000000)
+                let output = crate::windows_startup::powershell()?
+                    .args(["-STA", "-Command", script])
                     .output()
                     .map_err(|e| format!("无法打开文件夹选择窗口: {e}"))?;
                 if !output.status.success() { return Err(String::from("文件夹选择窗口未能正常打开，请手工输入路径")); }
@@ -378,6 +401,7 @@ mod desktop {
                 Ok(())
             })
             .invoke_handler(tauri::generate_handler![
+                startup_setting,
                 backup_create,
                 backup_list,
                 backup_load,

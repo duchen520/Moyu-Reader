@@ -6,7 +6,9 @@ import {
   Library, Minus, Moon, Plus, RefreshCw, Search, Settings2, Sparkles, Sun, Trash2, Trophy, UploadCloud, UserRound, X,
 } from 'lucide-react';
 import { importBook } from './lib/importBook';
+import { ChapterQueue } from './lib/chapterQueue';
 import { BackupPanel } from './components/BackupPanel';
+import { StartupSettings } from './components/StartupSettings';
 import { startAutoBackups, isRestoring } from './lib/backups';
 import { focusChapterCache, limitChapterCache, touchChapterCache } from './lib/chapterCache';
 import { SoftwareUpdate, useSoftwareUpdate } from './components/SoftwareUpdate';
@@ -376,41 +378,32 @@ export default function App() {
     if (activeBook.source !== 'official') saveReading(activeBook.id, index);
   }, [activeBook, saveReading]);
 
-  const chapterRequests = useRef(new Map<string, Promise<void>>());
-  const chapterSlots = useRef({ active: 0, waiting: [] as (() => void)[] });
+  const [chapterQueue] = useState(() => new ChapterQueue());
   const chapterContext = useRef({ screen, bookId: activeBook?.id, index: readerChapter });
   chapterContext.current = { screen, bookId: activeBook?.id, index: readerChapter };
+  useEffect(() => chapterQueue.refresh(), [chapterQueue, screen, activeBook?.id, readerChapter]);
+
   const loadChapterAt = useCallback((book: Book, index: number): Promise<void> => {
     const target = book.chapters[index];
     if (!target || book.source !== 'official' || target.loaded) return Promise.resolve();
-    const key = `${book.id}:${target.id}`;
-    const previous = chapterRequests.current.get(key);
-    if (previous) return previous;
-    const request = (async () => {
-      await new Promise<void>(resolve => {
-        if (chapterSlots.current.active < 2) { chapterSlots.current.active++; resolve(); }
-        else chapterSlots.current.waiting.push(resolve);
-      });
-      try {
-      const current = chapterContext.current;
-      if (current.screen !== 'reader' || current.bookId !== book.id || Math.abs(current.index - index) > 2) return;
+    const priority = () => {
+      const focus = chapterContext.current;
+      if (focus.screen !== 'reader' || focus.bookId !== book.id || Math.abs(focus.index - index) > 2) return 'stale';
+      return focus.index === index ? 'current' : 'nearby';
+    };
+    return chapterQueue.request(book.id + ':' + target.id, priority, async () => {
       const raw = await official.chapter(target.id);
       if (raw.id !== target.id) throw new Error('官方返回章节与请求不匹配，请重试。');
       const loaded = plainChapter(raw);
       if (!loaded.content) throw new Error('官方正文没有可阅读的文字。');
+      if (priority() === 'stale') return;
       touchChapterCache(book.id, target.id);
-      const currentFocus = chapterContext.current;
-      focusChapterCache(currentFocus.screen === 'reader' ? currentFocus.bookId ?? null : null, currentFocus.index);
+      const focus = chapterContext.current;
+      focusChapterCache(focus.bookId ?? null, focus.index);
       setBooks(old => limitChapterCache(old.map(b => b.id === book.id ? { ...b, chapters: b.chapters.map(c => c.id === target.id ? { ...c, ...loaded, title: loaded.title || c.title } : c) } : b)));
       void storage.cacheChapter(book.id, loaded).catch(() => flash('正文已读取，但离线缓存保存失败，请检查本机可用空间。'));
-      } finally {
-        const next = chapterSlots.current.waiting.shift();
-        if (next) next(); else chapterSlots.current.active--;
-      }
-    })().finally(() => { chapterRequests.current.delete(key); });
-    chapterRequests.current.set(key, request);
-    return request;
-  }, []);
+    });
+  }, [chapterQueue]);
 
   useEffect(() => {
     if (screen !== 'reader' || !activeBook || !chapter) { setChapterLoading(false); return; }
@@ -667,6 +660,11 @@ export default function App() {
     catch (err) { flash(`无法打开官方网站：${err instanceof Error ? err.message : String(err)}`); }
   };
 
+  const openUpdates = () => {
+    navigate('settings');
+    requestAnimationFrame(() => document.getElementById('software-updates')?.scrollIntoView({ block: 'start' }));
+  };
+
   return (
     <div
       aria-busy={importBusy}
@@ -675,7 +673,11 @@ export default function App() {
       onDragLeave={e => { if (e.currentTarget === e.target) setIsDraggingFile(false); }}
       onDrop={handleDrop}
     >
-      <WindowTitlebar context={screen === 'reader' && activeBook ? activeBook.title : '私人阅读空间'}/>
+      <WindowTitlebar
+        context={screen === 'reader' && activeBook ? activeBook.title : '私人阅读空间'}
+        update={update.result?.hasUpdate && update.result.installerUrl
+          ? { version: update.result.latestVersion, onOpen: openUpdates } : undefined}
+      />
       {/* Sidebar Navigation */}
       {importBusy && <div className="import-status" role="status">正在导入并保存书籍，请稍候…</div>}
       <aside className="sidebar">
@@ -858,8 +860,10 @@ export default function App() {
                 <PreferenceControls prefs={prefs} setPreference={setPreference} />
               </div>
 
+              <StartupSettings />
+
               <div className="eyebrow" style={{ marginTop: '28px' }}>SOFTWARE UPDATES</div>
-              <h2>软件检查更新</h2>
+              <h2 id="software-updates">软件检查更新</h2>
               <p className="subheading">检查{APP_NAME}最新版本与功能升级。</p>
               {storage.profileWarning() && <p role="alert">{storage.profileWarning()}</p>}
               <BackupPanel healthy={storage.profileHealthy()} beforeRestore={() => { if (importing.current) throw Error('书籍仍在导入，请等待导入保存完成后再恢复。'); }} />

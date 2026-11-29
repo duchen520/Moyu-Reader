@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-startup-setting"
+description = "Enables the startup_setting command without any pre-configured scope."
+commands.allow = ["startup_setting"]
+
+[[permission]]
+identifier = "deny-startup-setting"
+description = "Denies the startup_setting command without any pre-configured scope."
+commands.deny = ["startup_setting"]

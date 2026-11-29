@@ -150,6 +150,7 @@ h1, h2, h3, h4, p {
 .window-titlebar-controls button:hover { color: var(--text-main); background: var(--bg-hover); }
 .window-titlebar-controls .window-close:hover { color: #fff; background: #c43b4c; }
 .window-titlebar-controls button:focus-visible { outline-offset: -3px; }
+.window-titlebar-controls .window-update { width: auto; padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--accent-text); white-space: nowrap; }
 .window-titlebar-error { margin-left: auto; padding: 0 10px; font-size: 11px; color: var(--danger-text); }
 .window-titlebar-error + .window-titlebar-controls { margin-left: 0; }
 .desktop-fallback > .library-startup, .desktop-fallback > .crash-screen { flex: 1; height: 100%; min-height: 0; overflow: auto; }
@@ -4014,3 +4015,5 @@ input:not([type=range]):not([type=file]), select, textarea { color: var(--text-m
 .backup-item p { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; }
 .backup-path { overflow-wrap: anywhere; color: var(--text-muted); font-size: 12px; }
 .library-startup .backup-panel { max-width: 840px; }
+
+.startup-settings { margin-top: 16px; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { Download, ExternalLink, RefreshCw, X } from 'lucide-react';
 import { createBackup } from '../lib/backups';
@@ -19,17 +19,28 @@ export function useSoftwareUpdate(notice: (text: string) => void, beforeInstall?
   const [checking, setChecking] = useState(false);
   const [download, setDownload] = useState<DownloadState>(empty);
   const busy = useRef(false), cancelling = useRef(false), generation = useRef(0);
+  const checkInFlight = useRef(false), checked = useRef(false);
   const isNative = typeof Reflect.get(window, '__TAURI_INTERNALS__')?.invoke === 'function';
-  const check = async () => {
-    if (busy.current || download.phase === 'ready') return;
+  const check = useCallback(async (automatic = false) => {
+    if (checkInFlight.current || busy.current || download.phase === 'ready') return;
+    checked.current = true;
+    checkInFlight.current = true;
     setChecking(true); setDownload(empty);
     try {
-      const result = await checkForUpdate(); setResult(result);
+      const result = await checkForUpdate();
+      if (automatic && result.error) return;
+      setResult(result);
+      if (automatic) return;
       if (result.hasUpdate) notice(`发现新版本 v${result.latestVersion}。`);
       else if (result.error) notice(result.error);
       else notice(`当前已是最新版本（v${result.currentVersion}）。`);
-    } finally { setChecking(false); }
-  };
+    } finally { checkInFlight.current = false; setChecking(false); }
+  }, [download.phase, notice]);
+  useEffect(() => {
+    if (!isNative || checked.current) return;
+    const timer = window.setTimeout(() => void check(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [check, isNative]);
   const install = async () => {
     setDownload(old => ({ ...old, phase: 'installing', error: undefined }));
     try {
@@ -46,7 +57,7 @@ export function useSoftwareUpdate(notice: (text: string) => void, beforeInstall?
     }
   };
   const start = async () => {
-    if (!result?.hasUpdate || busy.current || checking) return;
+    if (!result?.hasUpdate || !result.installerUrl || busy.current || checkInFlight.current) return;
     if (!isNative) { notice('请在墨屿桌面应用中使用内置更新。'); return; }
     busy.current = true; cancelling.current = false;
     if (download.phase === 'ready') { await install(); return; }
@@ -99,7 +110,7 @@ export function SoftwareUpdate({ update }: { update: ReturnType<typeof useSoftwa
     : download.phase === 'ready' ? '安装包已校验，可重试启动安装。' : '';
   return <div className="settings-card update-card">
     <div className="update-summary">
-      <div><strong>当前版本: v{CURRENT_VERSION}</strong><p className="update-version-note">{checking ? '正在连接服务器检查新版本…' : result?.error ? `检查更新提示：${result.error}` : result?.hasUpdate ? `发现新版本: v${result.latestVersion}${result.publishedAt ? `（发布于 ${result.publishedAt}）` : ''}` : result ? '已是最新版本，无需更新。' : '点击按钮检查最新版本。'}</p></div>
+      <div><strong>当前版本: v{CURRENT_VERSION}</strong><p className="update-version-note">{checking ? '正在连接服务器检查新版本…' : result?.error ? `检查更新提示：${result.error}` : result?.hasUpdate ? `发现新版本: v${result.latestVersion}${result.publishedAt ? `（发布于 ${result.publishedAt}）` : ''}` : result ? '已是最新版本，无需更新。' : '桌面应用启动后会自动检查更新。'}</p></div>
       <div className="update-actions">
         <button type="button" className="outline-button" disabled={checking || transferring || installing || download.phase === 'ready'} onClick={() => void update.check()}><RefreshCw size={14} className={checking ? 'spin' : ''}/>{checking ? '检查中…' : '检查更新'}</button>
         {result?.hasUpdate && <button type="button" className="primary-button" disabled={checking || transferring || installing || !isNative || !result.installerUrl} onClick={() => void update.start()}><Download size={14}/>{installing ? '正在安装…' : transferring ? '更新中…' : download.phase === 'ready' ? '重试安装并重启' : download.phase === 'failed' ? '重试更新' : '立即更新'}</button>}

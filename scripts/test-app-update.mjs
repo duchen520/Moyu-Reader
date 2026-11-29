@@ -37,6 +37,7 @@ async function fixture(options = {}) {
     };
   });
   await p.goto(url);
+  if (options.automatic) return p;
   await p.getByRole('button', { name: '阅读设置', exact: true }).click();
   await p.getByRole('button', { name: '检查更新', exact: true }).click();
   if (!options.apiError) await p.getByText('发现新版本: v99.0.0', { exact: true }).waitFor();
@@ -47,6 +48,18 @@ const emit = (p, received, total = 1000) => p.evaluate(({ received, total }) => 
 try {
   for (let i = 0; i < 100; i++) { try { if ((await fetch(url)).ok) break; } catch {} await delay(100); }
   browser = await chromium.launch({ headless: true });
+  const automatic = await fixture({ automatic: true });
+  await automatic.getByRole('button', { name: '本地书架', exact: false }).click();
+  await automatic.getByRole('button', { name: '阅读 更新期间阅读测试', exact: true }).click();
+  const available = automatic.getByRole('button', { name: '更新 v99.0.0', exact: true });
+  await available.waitFor();
+  await automatic.locator('.story-content p').first().waitFor();
+  assert.equal(await calls(automatic, 'update_download'), 0);
+  assert.equal(await calls(automatic, 'update_install'), 0);
+  await available.click();
+  await automatic.getByRole('button', { name: '立即更新', exact: true }).waitFor();
+  check('Launch automatically finds updates in the reader and opens Settings only after a click');
+  await automatic.close();
   const p = await fixture();
   await p.getByRole('button', { name: '立即更新', exact: true }).click();
   await p.waitForFunction(() => window.__downloads.length === 1);
