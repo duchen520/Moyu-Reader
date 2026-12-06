@@ -1,6 +1,6 @@
 [package]
 name = "tomato-reader"
-version = "0.5.27"
+version = "0.5.28"
 description = "Independent Windows reading client prototype"
 authors = ["Tomato Reader Contributors"]
 edition = "2021"

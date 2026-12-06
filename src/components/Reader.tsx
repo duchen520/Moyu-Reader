@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { readerPaletteStyle } from '../lib/readerPalettes';
 import { ArrowLeft, BookMarked, ChevronLeft, ChevronRight, ChevronUp, Headphones, MessageSquare, Pause, Play, Radio, ScrollText, Settings2, Sparkles, Square, Volume2, X } from 'lucide-react';
 import type { Book, Preferences, ReadingProgress } from '../types';
 import { SpeechReader } from '../lib/speech';
@@ -674,7 +675,7 @@ export function Reader({ book, index, prefs, initialProgress, onJump, onVisible,
     {book.source === 'official' && <div className={`sync-bar ${prefs.autoUploadProgress ? 'upload-enabled' : 'upload-disabled'}`}><span><strong className="upload-state">{prefs.autoUploadProgress ? '自动上传已开启' : '自动上传已关闭'}</strong> · 最近结果：{syncStatus || '尚未读取云端记录'}</span><button onClick={onRefreshCloud} disabled={cloudRefreshing}>{cloudRefreshing ? '正在读取…' : '读取云端进度'}</button><button onClick={onReadHistory} disabled={historyBusy}>{historyBusy ? '正在读取历史…' : '查看已读章节'}</button><button onClick={onSync} disabled={loading || !chapter.content || !canSync}>上传本章进度</button><button onClick={onOfficial}>在官网打开本章</button></div>}
     <div className="reader-main">
       {showChapters ? <ChapterList chapters={book.chapters} index={index} onJump={jump} onCollapse={collapseChapters} visible={!showSettings && !showComments && !selectedParagraph} /> : <div className="chapter-rail"><button className="chapter-expand" aria-label="展开目录" aria-expanded="false" aria-controls="reader-chapters" onClick={expandChapters}><BookMarked size={17}/><span>目录</span><ChevronRight size={15}/></button></div>}
-      <section className={`reading-canvas ${prefs.theme}`} ref={canvas} onScroll={() => { continuous.onScroll(); capturePosition(); clearTimeout(saveTimer.current); saveTimer.current = setTimeout(flushPosition, 250); }}>
+      <section className={`reading-canvas ${prefs.theme}${prefs.readerPalette ? " reader-custom-paper" : ""}`} style={readerPaletteStyle(prefs.readerPalette)} ref={canvas} onScroll={() => { continuous.onScroll(); capturePosition(); clearTimeout(saveTimer.current); saveTimer.current = setTimeout(flushPosition, 250); }}>
         <div className="page-paper" ref={paper} style={{maxWidth:prefs.contentWidth+92}}><div className="page-decoration">{APP_NAME} · {book.source === 'official' ? '官方作品' : '本地阅读'}</div>{continuous.enabled ? <div className="continuous-stream" data-reading-mode="continuous">
           {continuous.indices.map(i => {
             const item = book.chapters[i], active = i === index;

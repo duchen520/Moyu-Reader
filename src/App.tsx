@@ -13,6 +13,7 @@ import { startAutoBackups, isRestoring } from './lib/backups';
 import { focusChapterCache, limitChapterCache, touchChapterCache } from './lib/chapterCache';
 import { SoftwareUpdate, useSoftwareUpdate } from './components/SoftwareUpdate';
 import { CURRENT_VERSION } from './lib/updater';
+import { readerPalettes, readerPaletteStyle } from './lib/readerPalettes';
 import { openOfficialWebsite } from './lib/officialSite';
 import { official, errorMessage, plainChapter } from './lib/official';
 import type { OfficialUser } from './lib/official';
@@ -1230,7 +1231,7 @@ function PreferenceControls({ prefs, setPreference }: { prefs: Preferences, setP
         <p>默认关闭。开启后，正文加载并停留 5 秒会上传当前章节，可能改变手机续读位置；云端进度变化时暂停并询问。仅同步章节，不同步章内位置。</p>
       </div>
       <div className="control-block">
-        <label>应用与阅读主题</label>
+        <label>应用主题</label>
         <div className="theme-options">
           {themes.map(theme => (
             <button
@@ -1244,6 +1245,19 @@ function PreferenceControls({ prefs, setPreference }: { prefs: Preferences, setP
               {prefs.theme === theme.value && <Check size={14} />}
             </button>
           ))}
+        </div>
+      </div>
+      <div className="control-block">
+        <label>阅读配色</label>
+        <p>只改变阅读正文和章标题，不影响书架和菜单。</p>
+        <div className="theme-options reading-palette-options" role="group" aria-label="阅读配色">
+          <button type="button" className="reader-palette-option" aria-label="跟随应用主题" aria-pressed={!prefs.readerPalette}
+            onClick={() => setPreference({ readerPalette: undefined })}>跟随应用主题</button>
+          {readerPalettes.map(palette => <button type="button" key={palette.id}
+            className="reader-palette-option page-palette-choice" aria-label={palette.name} style={readerPaletteStyle(palette.id)}
+            aria-pressed={prefs.readerPalette === palette.id} onClick={() => setPreference({ readerPalette: palette.id })}>
+            <span className="reading-palette-sample" aria-hidden="true">文</span>{palette.name}
+          </button>)}
         </div>
       </div>
       <div className="control-block">

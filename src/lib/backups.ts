@@ -4,6 +4,7 @@ import { storage, DEFAULT_PREFERENCES } from './storage';
 import { createRecoveredLibrary } from './bookDatabase';
 import { RESTORED_STATE_KEY, restoredState } from './restoredState';
 import { CURRENT_VERSION } from './updater';
+import { isReaderPalette } from './readerPalettes';
 
 export interface BackupInfo { id: string; createdAt: number; kind: string; version: string; books: number; localBooks: number; bytes: number; valid: boolean; error?: string }
 export interface BackupPayload { schema: 1; version: string; books: Book[]; progress: Record<string, ReadingProgress>; preferences: Preferences }
@@ -44,7 +45,7 @@ export function validateBackup(raw: unknown): BackupPayload {
   }));
   const prefs = { ...DEFAULT_PREFERENCES, ...value.preferences };
   if (!['paper', 'night', 'sepia'].includes(prefs.theme) || !Number.isFinite(prefs.fontSize) || prefs.fontSize < 14 || prefs.fontSize > 30 || !Number.isFinite(prefs.lineHeight) || prefs.lineHeight < 1.4 || prefs.lineHeight > 2.6 || !Number.isFinite(prefs.contentWidth) || prefs.contentWidth < 540 || prefs.contentWidth > 980 || !['normal', 'continuous'].includes(prefs.readingMode ?? 'normal')) throw Error('备份阅读设置格式异常，原资料未更改。');
-  return { schema: 1, version: value.version, books, progress, preferences: { theme: prefs.theme, fontSize: prefs.fontSize, lineHeight: prefs.lineHeight, contentWidth: prefs.contentWidth, readingMode: prefs.readingMode, autoUploadProgress: !!prefs.autoUploadProgress, showParagraphComments: prefs.showParagraphComments !== false } };
+  return { schema: 1, version: value.version, books, progress, preferences: { theme: prefs.theme, readerPalette: isReaderPalette(prefs.readerPalette) ? prefs.readerPalette : undefined, fontSize: prefs.fontSize, lineHeight: prefs.lineHeight, contentWidth: prefs.contentWidth, readingMode: prefs.readingMode, autoUploadProgress: !!prefs.autoUploadProgress, showParagraphComments: prefs.showParagraphComments !== false } };
 }
 function snapshot(): BackupPayload {
   // Never silently replace a previously healthy backup with a parse fallback.

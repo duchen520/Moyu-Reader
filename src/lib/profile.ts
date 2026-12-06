@@ -1,4 +1,5 @@
 import type { Preferences, ReadingProgress } from '../types';
+import { isReaderPalette } from './readerPalettes';
 
 export const DEFAULT_PREFERENCES: Preferences = {
   readingMode: 'normal', theme: 'paper', fontSize: 19, lineHeight: 1.95, contentWidth: 760, autoUploadProgress: false,
@@ -9,6 +10,7 @@ export function preferencesFrom(raw: unknown): Preferences {
   const p = object(raw) ? raw : {};
   return {
     ...DEFAULT_PREFERENCES,
+    readerPalette: isReaderPalette(p.readerPalette) ? p.readerPalette : undefined,
     theme: ['paper', 'sepia', 'night'].includes(String(p.theme)) ? p.theme as Preferences['theme'] : DEFAULT_PREFERENCES.theme,
     fontSize: range(p.fontSize, 14, 30) ? p.fontSize : DEFAULT_PREFERENCES.fontSize,
     lineHeight: range(p.lineHeight, 1.4, 2.6) ? p.lineHeight : DEFAULT_PREFERENCES.lineHeight,

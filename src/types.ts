@@ -30,6 +30,7 @@ export interface ReadingProgress {
 export type Theme = 'paper' | 'sepia' | 'night';
 
 export interface Preferences {
+  readerPalette?: import('./lib/readerPalettes').ReaderPaletteId;
   readingMode?: 'normal' | 'continuous';
   autoUploadProgress?: boolean;
   showParagraphComments?: boolean;

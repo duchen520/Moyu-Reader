@@ -1,4 +1,4 @@
-export const CURRENT_VERSION = '0.5.27';
+export const CURRENT_VERSION = '0.5.28';
 
 export interface UpdateCheckResult {
   hasUpdate: boolean;

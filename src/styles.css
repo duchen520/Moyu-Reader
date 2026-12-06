@@ -4017,3 +4017,55 @@ input:not([type=range]):not([type=file]), select, textarea { color: var(--text-m
 .library-startup .backup-panel { max-width: 840px; }
 
 .startup-settings { margin-top: 16px; }
+
+/* Reading palettes are independent of the app shell. */
+.reading-canvas.reader-custom-paper {
+  background: var(--reading-paper);
+  color: var(--reading-ink);
+}
+.reading-canvas.reader-custom-paper .page-decoration {
+  color: var(--reading-muted);
+  border-color: var(--reading-line);
+}
+.reading-canvas.reader-custom-paper .chapter-subtitle {
+  color: var(--reading-accent);
+}
+.reading-canvas.reader-custom-paper .story-content ::selection {
+  color: var(--reading-paper);
+  background: var(--reading-accent);
+}
+.reading-palette-options .reader-palette-option {
+  min-height: 38px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 9px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+}
+.reading-palette-options .page-palette-choice {
+  background: var(--reading-paper);
+  color: var(--reading-ink);
+  border-color: var(--reading-line);
+}
+.reading-palette-options .reader-palette-option[aria-pressed="true"] {
+  outline: 2px solid var(--brand-orange);
+  outline-offset: 1px;
+}
+.reading-palette-options .reader-palette-option[aria-pressed="true"]::after {
+  content: '✓';
+  margin-inline-start: auto;
+}
+.reading-palette-options .reader-palette-option:focus-visible {
+  outline: 2px solid var(--text-main);
+  outline-offset: 2px;
+}
+.reading-palette-sample {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0 4px;
+}
