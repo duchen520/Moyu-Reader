@@ -9,6 +9,7 @@ fn main() {
     };
     tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows).app_manifest(
         tauri_build::AppManifest::new().commands(&[
+            "source_fetch",
             "startup_setting",
             "backup_create",
             "backup_list",

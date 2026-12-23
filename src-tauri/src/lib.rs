@@ -1,3 +1,4 @@
+mod book_sources;
 mod backups;
 mod auto_update;
 mod cover_cache;
@@ -25,6 +26,12 @@ mod desktop {
         } else {
             Err("远程窗口不能访问本地账号服务".into())
         }
+    }
+
+    #[tauri::command]
+    async fn source_fetch(window: WebviewWindow, url: String) -> Result<String, String> {
+        local_only(&window)?;
+        crate::book_sources::fetch(&url).await
     }
 
     #[tauri::command]
@@ -401,6 +408,7 @@ mod desktop {
                 Ok(())
             })
             .invoke_handler(tauri::generate_handler![
+                source_fetch,
                 startup_setting,
                 backup_create,
                 backup_list,

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-source-fetch"
+description = "Enables the source_fetch command without any pre-configured scope."
+commands.allow = ["source_fetch"]
+
+[[permission]]
+identifier = "deny-source-fetch"
+description = "Denies the source_fetch command without any pre-configured scope."
+commands.deny = ["source_fetch"]

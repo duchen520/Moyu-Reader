@@ -1,4 +1,24 @@
-# 墨屿 v0.5.27
+# 墨屿 v0.5.29
+
+## 第三方书源（Windows，默认关闭）
+
+在「阅读设置 → 导入第三方书源」开启，选择 JSON 文件、粘贴 JSON 或输入 HTTPS 直链。支持单条规则或数组，相同网址更新已有规则。选定来源后搜索书名，点击结果选择章节范围，再保存到本地书架。每次保存生成一份独立的本地书籍，默认选前 10 章，不自动追更。关闭时保留规则，停止后续请求，已发出的请求可能仍会完成。规则和开关仅保存在当前设备，不随书架备份迁移。
+
+仅兼容部分「阅读」静态 CSS 书源。支持 UTF-8、公网 IPv4、HTTPS 默认端口、同源 GET、搜索第一页、单页目录和单页正文。支持 CSS、@css:、@text 和 @href。不运行 JavaScript，不提供登录、POST、XPath、JSONPath、正则替换或翻页。请只使用可信站点和有权保存的内容。下方为格式示例，域名为占位符。
+
+```json
+{
+  "bookSourceName": "示例书库",
+  "bookSourceUrl": "https://books.example.org",
+  "searchUrl": "/search?q={{key}}&page={{page}}",
+  "ruleSearch": { "bookList": ".book", "name": "a@text", "author": "i@text", "bookUrl": "a@href" },
+  "ruleBookInfo": { "tocUrl": ".contents@href" },
+  "ruleToc": { "chapterList": "li a", "chapterName": "text", "chapterUrl": "href" },
+  "ruleContent": { "content": "#body@text" }
+}
+```
+
+如果详情页直接包含目录，省略 ruleBookInfo。运行 `node scripts/test-book-sources.mjs` 可用模拟网页验证导入到离线阅读的流程。
 
 墨屿，原 Tomato Reader。翻开一页，暂别喧嚣。
 

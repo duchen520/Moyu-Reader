@@ -1,3 +1,4 @@
+import { BookSources } from './components/BookSources';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, ReactNode } from 'react';
 import {
@@ -862,6 +863,15 @@ export default function App() {
               </div>
 
               <StartupSettings />
+              <BookSources save={async book => {
+                if (isRestoring() || importing.current) throw Error('正在处理书架，请稍后重试');
+                importing.current = true;
+                try {
+                  await persistBooks([book]);
+                  flash('已保存到本地书架');
+                  setQuery(''); navigate('bookshelf');
+                } finally { importing.current = false; }
+              }} />
 
               <div className="eyebrow" style={{ marginTop: '28px' }}>SOFTWARE UPDATES</div>
               <h2 id="software-updates">软件检查更新</h2>
